@@ -1,36 +1,30 @@
 package com.sitepark.ies.mediarepository.core.domain.entity;
 
-import com.sitepark.ies.mediarepository.core.domain.value.ImageProperties;
+import com.sitepark.ies.mediarepository.core.domain.value.Description;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaKind;
-import com.sitepark.ies.mediarepository.core.domain.value.MediaMetadata;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaOrigin;
+import com.sitepark.ies.mediarepository.core.domain.value.Metadata;
+import com.sitepark.ies.mediarepository.core.domain.value.OtherMetadata;
 import com.sitepark.ies.mediarepository.core.domain.value.StoredFile;
-import com.sitepark.ies.mediarepository.core.domain.value.VideoProperties;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A medium of the repository: one file with its properties and descriptive metadata.
+ * A medium of the repository: one file with its technical {@link #getMetadata() metadata} and its
+ * editorial {@link #getDescription() description}.
  *
- * <p>The file of a medium never changes; a new file is a new medium. Only the {@link
- * #getMetadata() metadata} can be changed.
+ * <p>The file of a medium never changes, and with it its metadata; a new file is a new medium.
+ * Only the description and the file name can be changed.
  */
-@SuppressWarnings("PMD.DataClass")
 public class Media {
 
   private final @Nullable String id;
   private final @Nullable StoredFile file;
   private final @Nullable String filename;
-  private final @Nullable String originalFilename;
-  private final @Nullable String mimeType;
-  private final long size;
-  private final @Nullable String checksum;
-  private final MediaKind kind;
-  private final @Nullable ImageProperties image;
-  private final @Nullable VideoProperties video;
-  private final MediaMetadata metadata;
+  private final Metadata metadata;
+  private final Description description;
   private final @Nullable MediaOrigin origin;
   private final @Nullable Instant created;
   private final @Nullable String createdBy;
@@ -41,14 +35,11 @@ public class Media {
     this.id = builder.id;
     this.file = builder.file;
     this.filename = builder.filename;
-    this.originalFilename = builder.originalFilename;
-    this.mimeType = builder.mimeType;
-    this.size = builder.size;
-    this.checksum = builder.checksum;
-    this.kind = builder.kind;
-    this.image = builder.image;
-    this.video = builder.video;
     this.metadata = builder.metadata;
+    this.description =
+        builder.description == null
+            ? Description.emptyOf(builder.metadata.kind())
+            : builder.description;
     this.origin = builder.origin;
     this.created = builder.created;
     this.createdBy = builder.createdBy;
@@ -70,41 +61,19 @@ public class Media {
     return Optional.ofNullable(this.filename);
   }
 
-  /** The name of the file as it was uploaded. */
-  public Optional<String> getOriginalFilename() {
-    return Optional.ofNullable(this.originalFilename);
-  }
-
-  public Optional<String> getMimeType() {
-    return Optional.ofNullable(this.mimeType);
-  }
-
-  /** The size of the file in bytes. */
-  public long getSize() {
-    return this.size;
-  }
-
-  /** The MD5 checksum of the file as hex string. */
-  public Optional<String> getChecksum() {
-    return Optional.ofNullable(this.checksum);
-  }
-
-  public MediaKind getKind() {
-    return this.kind;
-  }
-
-  /** The properties of an image, empty for other kinds of media. */
-  public Optional<ImageProperties> getImage() {
-    return Optional.ofNullable(this.image);
-  }
-
-  /** The properties of a video, empty for other kinds of media. */
-  public Optional<VideoProperties> getVideo() {
-    return Optional.ofNullable(this.video);
-  }
-
-  public MediaMetadata getMetadata() {
+  /** The technical metadata, which follow from the file. */
+  public Metadata getMetadata() {
     return this.metadata;
+  }
+
+  /** The kind of the medium, given by its metadata. */
+  public MediaKind getKind() {
+    return this.metadata.kind();
+  }
+
+  /** The editorial description; an image has an {@code ImageDescription}. */
+  public Description getDescription() {
+    return this.description;
   }
 
   /** The external system the medium was taken from, if any. */
@@ -125,7 +94,7 @@ public class Media {
     return Optional.ofNullable(this.changed);
   }
 
-  /** The id of the user who last changed the metadata. */
+  /** The id of the user who last changed the description. */
   public Optional<String> getChangedBy() {
     return Optional.ofNullable(this.changedBy);
   }
@@ -136,14 +105,8 @@ public class Media {
         this.id,
         this.file,
         this.filename,
-        this.originalFilename,
-        this.mimeType,
-        this.size,
-        this.checksum,
-        this.kind,
-        this.image,
-        this.video,
         this.metadata,
+        this.description,
         this.origin,
         this.created,
         this.createdBy,
@@ -157,14 +120,8 @@ public class Media {
         && Objects.equals(this.id, that.id)
         && Objects.equals(this.file, that.file)
         && Objects.equals(this.filename, that.filename)
-        && Objects.equals(this.originalFilename, that.originalFilename)
-        && Objects.equals(this.mimeType, that.mimeType)
-        && this.size == that.size
-        && Objects.equals(this.checksum, that.checksum)
-        && this.kind == that.kind
-        && Objects.equals(this.image, that.image)
-        && Objects.equals(this.video, that.video)
         && Objects.equals(this.metadata, that.metadata)
+        && Objects.equals(this.description, that.description)
         && Objects.equals(this.origin, that.origin)
         && Objects.equals(this.created, that.created)
         && Objects.equals(this.createdBy, that.createdBy)
@@ -180,22 +137,10 @@ public class Media {
         + this.file
         + ", filename="
         + this.filename
-        + ", originalFilename="
-        + this.originalFilename
-        + ", mimeType="
-        + this.mimeType
-        + ", size="
-        + this.size
-        + ", checksum="
-        + this.checksum
-        + ", kind="
-        + this.kind
-        + ", image="
-        + this.image
-        + ", video="
-        + this.video
         + ", metadata="
         + this.metadata
+        + ", description="
+        + this.description
         + ", origin="
         + this.origin
         + ", created="
@@ -217,20 +162,14 @@ public class Media {
     return new Builder(this);
   }
 
-  @SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyFields"})
+  @SuppressWarnings("PMD.TooManyMethods")
   public static class Builder {
 
     private @Nullable String id;
     private @Nullable StoredFile file;
     private @Nullable String filename;
-    private @Nullable String originalFilename;
-    private @Nullable String mimeType;
-    private long size;
-    private @Nullable String checksum;
-    private MediaKind kind = MediaKind.OTHER;
-    private @Nullable ImageProperties image;
-    private @Nullable VideoProperties video;
-    private MediaMetadata metadata = MediaMetadata.EMPTY;
+    private Metadata metadata = OtherMetadata.EMPTY;
+    private @Nullable Description description;
     private @Nullable MediaOrigin origin;
     private @Nullable Instant created;
     private @Nullable String createdBy;
@@ -243,14 +182,8 @@ public class Media {
       this.id = media.id;
       this.file = media.file;
       this.filename = media.filename;
-      this.originalFilename = media.originalFilename;
-      this.mimeType = media.mimeType;
-      this.size = media.size;
-      this.checksum = media.checksum;
-      this.kind = media.kind;
-      this.image = media.image;
-      this.video = media.video;
       this.metadata = media.metadata;
+      this.description = media.description;
       this.origin = media.origin;
       this.created = media.created;
       this.createdBy = media.createdBy;
@@ -273,46 +206,14 @@ public class Media {
       return this;
     }
 
-    public Builder originalFilename(@Nullable String originalFilename) {
-      this.originalFilename = blankToNull(originalFilename);
-      return this;
-    }
-
-    public Builder mimeType(@Nullable String mimeType) {
-      this.mimeType = blankToNull(mimeType);
-      return this;
-    }
-
-    public Builder size(long size) {
-      if (size < 0) {
-        throw new IllegalArgumentException("negative size " + size);
-      }
-      this.size = size;
-      return this;
-    }
-
-    public Builder checksum(@Nullable String checksum) {
-      this.checksum = blankToNull(checksum);
-      return this;
-    }
-
-    public Builder kind(MediaKind kind) {
-      this.kind = Objects.requireNonNull(kind, "kind is null");
-      return this;
-    }
-
-    public Builder image(@Nullable ImageProperties image) {
-      this.image = image;
-      return this;
-    }
-
-    public Builder video(@Nullable VideoProperties video) {
-      this.video = video;
-      return this;
-    }
-
-    public Builder metadata(MediaMetadata metadata) {
+    public Builder metadata(Metadata metadata) {
       this.metadata = Objects.requireNonNull(metadata, "metadata is null");
+      return this;
+    }
+
+    /** The description; without one a medium gets the empty description of its kind. */
+    public Builder description(@Nullable Description description) {
+      this.description = description;
       return this;
     }
 
@@ -341,12 +242,18 @@ public class Media {
       return this;
     }
 
+    /**
+     * Builds the medium.
+     *
+     * @throws IllegalStateException if the description does not fit the kind of the metadata: an
+     *     image needs an {@code ImageDescription}, every other kind a {@code MediaDescription}
+     */
     public Media build() {
-      if (this.image != null && this.kind != MediaKind.IMAGE) {
-        throw new IllegalStateException("image properties for a medium of kind " + this.kind);
-      }
-      if (this.video != null && this.kind != MediaKind.VIDEO) {
-        throw new IllegalStateException("video properties for a medium of kind " + this.kind);
+      if (this.description != null && !this.description.fits(this.metadata.kind())) {
+        throw new IllegalStateException(
+            this.description.getClass().getSimpleName()
+                + " for a medium of kind "
+                + this.metadata.kind());
       }
       return new Media(this);
     }

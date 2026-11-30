@@ -7,10 +7,10 @@ import com.sitepark.ies.mediarepository.core.domain.entity.Media;
 public interface MediaAuditTrail {
 
   /**
-   * Records a change of the metadata of a medium.
+   * Records a change of the description of a medium.
    *
    * @param before the medium before the change
    * @param after the medium after the change
    */
-  void metadataChanged(Media before, Media after);
+  void descriptionChanged(Media before, Media after);
 }

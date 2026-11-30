@@ -8,6 +8,6 @@ public interface AccessControl {
   /** Whether the current user may read the medium. */
   boolean isMediaReadable(String id);
 
-  /** Whether the current user may change the metadata of the medium. */
+  /** Whether the current user may change the description of the medium. */
   boolean isMediaEditable(String id);
 }

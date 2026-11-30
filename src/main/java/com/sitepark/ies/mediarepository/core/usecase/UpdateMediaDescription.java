@@ -2,7 +2,7 @@ package com.sitepark.ies.mediarepository.core.usecase;
 
 import com.sitepark.ies.mediarepository.core.domain.entity.Media;
 import com.sitepark.ies.mediarepository.core.domain.exception.MediaNotFoundException;
-import com.sitepark.ies.mediarepository.core.domain.value.MediaMetadata;
+import com.sitepark.ies.mediarepository.core.domain.value.Description;
 import com.sitepark.ies.mediarepository.core.port.AccessControl;
 import com.sitepark.ies.mediarepository.core.port.MediaAuditTrail;
 import com.sitepark.ies.mediarepository.core.port.MediaRepository;
@@ -16,10 +16,10 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Changes the metadata of a medium in place. The file stays the same, so the medium keeps its id
- * and every content that uses it shows the new metadata.
+ * Changes the description of a medium in place. The file stays the same, so the medium keeps its id
+ * and every content that uses it shows the new description.
  */
-public final class UpdateMediaMetadata {
+public final class UpdateMediaDescription {
 
   private final MediaRepository repository;
   private final AccessControl accessControl;
@@ -28,7 +28,7 @@ public final class UpdateMediaMetadata {
   private final Clock clock;
 
   @Inject
-  UpdateMediaMetadata(
+  UpdateMediaDescription(
       MediaRepository repository,
       AccessControl accessControl,
       MediaAuditTrail auditTrail,
@@ -36,7 +36,7 @@ public final class UpdateMediaMetadata {
     this(repository, accessControl, auditTrail, authentication, Clock.systemUTC());
   }
 
-  UpdateMediaMetadata(
+  UpdateMediaDescription(
       MediaRepository repository,
       AccessControl accessControl,
       MediaAuditTrail auditTrail,
@@ -50,30 +50,39 @@ public final class UpdateMediaMetadata {
   }
 
   /**
-   * Replaces the metadata of a medium.
+   * Replaces the description of a medium.
    *
    * @param id the id of the medium
-   * @param metadata the new metadata
-   * @return the medium with the new metadata, unchanged if the metadata are the same
+   * @param description the new description, an {@code ImageDescription} for an image
+   * @return the medium with the new description, unchanged if the description is the same
    * @throws AccessDeniedException if the current user may not edit the medium
    * @throws MediaNotFoundException if the medium does not exist
+   * @throws IllegalArgumentException if the description does not fit the kind of the medium
    */
-  public Media updateMetadata(String id, MediaMetadata metadata) {
+  public Media updateDescription(String id, Description description) {
     if (!this.accessControl.isMediaEditable(id)) {
       throw new AccessDeniedException("Not allowed to edit media " + id);
     }
     Media before = this.repository.get(id).orElseThrow(() -> new MediaNotFoundException(id));
-    if (before.getMetadata().equals(metadata)) {
+    if (!description.fits(before.getKind())) {
+      throw new IllegalArgumentException(
+          description.getClass().getSimpleName()
+              + " for media "
+              + id
+              + " of kind "
+              + before.getKind());
+    }
+    if (before.getDescription().equals(description)) {
       return before;
     }
     Media after =
         before.toBuilder()
-            .metadata(metadata)
+            .description(description)
             .changed(Instant.now(this.clock))
             .changedBy(this.currentUserId())
             .build();
     this.repository.store(after);
-    this.auditTrail.metadataChanged(before, after);
+    this.auditTrail.descriptionChanged(before, after);
     return after;
   }
 

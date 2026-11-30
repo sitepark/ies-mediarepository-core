@@ -4,26 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.jparams.verifier.tostring.ToStringVerifier;
-import com.sitepark.ies.mediarepository.core.domain.value.ImageProperties;
+import com.sitepark.ies.mediarepository.core.domain.value.DocumentMetadata;
+import com.sitepark.ies.mediarepository.core.domain.value.ImageDescription;
+import com.sitepark.ies.mediarepository.core.domain.value.ImageMetadata;
+import com.sitepark.ies.mediarepository.core.domain.value.MediaDescription;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaKind;
-import com.sitepark.ies.mediarepository.core.domain.value.MediaMetadata;
 import com.sitepark.ies.mediarepository.core.domain.value.StoredFile;
-import com.sitepark.ies.mediarepository.core.domain.value.VideoProperties;
+import com.sitepark.ies.mediarepository.core.domain.value.VideoMetadata;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
 
 class MediaTest {
+
+  private static final ImageMetadata IMAGE_METADATA =
+      new ImageMetadata(
+          "image/jpeg", 1234, "0123456789abcdef0123456789abcdef", null, 800, 600, "jpeg", null);
 
   private static Media image() {
     return Media.builder()
         .id("100560100000000042")
         .file(new StoredFile(1, 2, 3, 4, 1_700_000_000_000L))
         .filename("photo.jpg")
-        .mimeType("image/jpeg")
-        .size(1234)
-        .checksum("0123456789abcdef0123456789abcdef")
-        .kind(MediaKind.IMAGE)
-        .image(new ImageProperties(800, 600, "jpeg", null))
+        .metadata(IMAGE_METADATA)
         .build();
   }
 
@@ -45,64 +47,71 @@ class MediaTest {
   }
 
   @Test
-  void aMediumWithoutMetadataHasTheEmptyMetadata() {
-    assertThat(Media.builder().build().getMetadata())
-        .as("a medium without metadata has the empty metadata")
-        .isEqualTo(MediaMetadata.EMPTY);
+  void theKindFollowsFromTheMetadata() {
+    assertThat(image().getKind()).as("a medium with image metadata").isEqualTo(MediaKind.IMAGE);
   }
 
   @Test
-  @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
-  void blankTextsAreNormalizedToAbsent() {
-    Media media = Media.builder().filename(" ").mimeType("").checksum("  ").build();
-
-    assertThat(media)
-        .as("blank filename, MIME type and checksum should be absent")
-        .isEqualTo(Media.builder().build());
+  void anImageWithoutDescriptionHasTheEmptyImageDescription() {
+    assertThat(image().getDescription())
+        .as("an image gets the description of an image")
+        .isEqualTo(ImageDescription.EMPTY);
   }
 
   @Test
-  void onlyAnImageHasImageProperties() {
+  void aDocumentWithoutDescriptionHasTheEmptyMediaDescription() {
+    Media document =
+        Media.builder()
+            .metadata(new DocumentMetadata("application/pdf", 1, null, null, null))
+            .build();
+
+    assertThat(document.getDescription())
+        .as("a document gets the general description")
+        .isEqualTo(MediaDescription.EMPTY);
+  }
+
+  @Test
+  void aDocumentCannotHaveTheDescriptionOfAnImage() {
     Media.Builder builder =
-        Media.builder().kind(MediaKind.DOCUMENT).image(new ImageProperties(1, 1, null, null));
+        Media.builder()
+            .metadata(new DocumentMetadata("application/pdf", 1, null, null, null))
+            .description(ImageDescription.EMPTY);
 
     assertThatThrownBy(builder::build)
-        .as("a document cannot have the size of an image")
+        .as("alternative text and focal point only for images")
         .isInstanceOf(IllegalStateException.class);
   }
 
   @Test
-  void onlyAVideoHasVideoProperties() {
-    Media.Builder builder = Media.builder().kind(MediaKind.IMAGE).video(new VideoProperties(1, 1));
+  void anImageNeedsTheDescriptionOfAnImage() {
+    Media.Builder builder =
+        Media.builder().metadata(IMAGE_METADATA).description(MediaDescription.EMPTY);
 
     assertThatThrownBy(builder::build)
-        .as("an image cannot have the size of a video")
+        .as("an image cannot have the general description")
         .isInstanceOf(IllegalStateException.class);
   }
 
   @Test
-  void aVideoKeepsItsSize() {
+  void aVideoKeepsItsDimensions() {
     Media video =
-        Media.builder().kind(MediaKind.VIDEO).video(new VideoProperties(1920, 1080)).build();
+        Media.builder().metadata(new VideoMetadata("video/mp4", 1, null, null, 1920, 1080)).build();
 
-    assertThat(video.getVideo())
+    assertThat(video.getMetadata())
         .as("a video should keep its width and height")
-        .contains(new VideoProperties(1920, 1080));
+        .isEqualTo(new VideoMetadata("video/mp4", 1, null, null, 1920, 1080));
   }
 
   @Test
-  void aNegativeSizeIsRejected() {
-    assertThatThrownBy(() -> Media.builder().size(-1))
-        .as("a file cannot have a negative size")
-        .isInstanceOf(IllegalArgumentException.class);
+  void aBlankFilenameIsAbsent() {
+    assertThat(Media.builder().filename(" ").build().getFilename())
+        .as("a blank file name should be absent")
+        .isEmpty();
   }
 
   @Test
-  @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
   void toBuilderCopiesAllFields() {
-    Media media = image();
-
-    Media copy = media.toBuilder().filename("other.jpg").build();
+    Media copy = image().toBuilder().filename("other.jpg").build();
 
     assertThat(copy)
         .as("the copy should equal the medium apart from the changed filename")
@@ -111,11 +120,7 @@ class MediaTest {
                 .id("100560100000000042")
                 .file(new StoredFile(1, 2, 3, 4, 1_700_000_000_000L))
                 .filename("other.jpg")
-                .mimeType("image/jpeg")
-                .size(1234)
-                .checksum("0123456789abcdef0123456789abcdef")
-                .kind(MediaKind.IMAGE)
-                .image(new ImageProperties(800, 600, "jpeg", null))
+                .metadata(IMAGE_METADATA)
                 .build());
   }
 }
