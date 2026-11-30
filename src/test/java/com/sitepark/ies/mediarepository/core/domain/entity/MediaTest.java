@@ -8,6 +8,7 @@ import com.sitepark.ies.mediarepository.core.domain.value.ImageProperties;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaKind;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaMetadata;
 import com.sitepark.ies.mediarepository.core.domain.value.StoredFile;
+import com.sitepark.ies.mediarepository.core.domain.value.VideoProperties;
 import nl.jqno.equalsverifier.EqualsVerifier;
 import org.junit.jupiter.api.Test;
 
@@ -68,6 +69,25 @@ class MediaTest {
     assertThatThrownBy(builder::build)
         .as("a document cannot have the size of an image")
         .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void onlyAVideoHasVideoProperties() {
+    Media.Builder builder = Media.builder().kind(MediaKind.IMAGE).video(new VideoProperties(1, 1));
+
+    assertThatThrownBy(builder::build)
+        .as("an image cannot have the size of a video")
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void aVideoKeepsItsSize() {
+    Media video =
+        Media.builder().kind(MediaKind.VIDEO).video(new VideoProperties(1920, 1080)).build();
+
+    assertThat(video.getVideo())
+        .as("a video should keep its width and height")
+        .contains(new VideoProperties(1920, 1080));
   }
 
   @Test

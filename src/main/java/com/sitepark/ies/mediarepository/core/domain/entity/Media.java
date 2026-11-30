@@ -5,6 +5,7 @@ import com.sitepark.ies.mediarepository.core.domain.value.MediaKind;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaMetadata;
 import com.sitepark.ies.mediarepository.core.domain.value.MediaOrigin;
 import com.sitepark.ies.mediarepository.core.domain.value.StoredFile;
+import com.sitepark.ies.mediarepository.core.domain.value.VideoProperties;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,6 +29,7 @@ public class Media {
   private final @Nullable String checksum;
   private final MediaKind kind;
   private final @Nullable ImageProperties image;
+  private final @Nullable VideoProperties video;
   private final MediaMetadata metadata;
   private final @Nullable MediaOrigin origin;
   private final @Nullable Instant created;
@@ -45,6 +47,7 @@ public class Media {
     this.checksum = builder.checksum;
     this.kind = builder.kind;
     this.image = builder.image;
+    this.video = builder.video;
     this.metadata = builder.metadata;
     this.origin = builder.origin;
     this.created = builder.created;
@@ -95,6 +98,11 @@ public class Media {
     return Optional.ofNullable(this.image);
   }
 
+  /** The properties of a video, empty for other kinds of media. */
+  public Optional<VideoProperties> getVideo() {
+    return Optional.ofNullable(this.video);
+  }
+
   public MediaMetadata getMetadata() {
     return this.metadata;
   }
@@ -134,6 +142,7 @@ public class Media {
         this.checksum,
         this.kind,
         this.image,
+        this.video,
         this.metadata,
         this.origin,
         this.created,
@@ -154,6 +163,7 @@ public class Media {
         && Objects.equals(this.checksum, that.checksum)
         && this.kind == that.kind
         && Objects.equals(this.image, that.image)
+        && Objects.equals(this.video, that.video)
         && Objects.equals(this.metadata, that.metadata)
         && Objects.equals(this.origin, that.origin)
         && Objects.equals(this.created, that.created)
@@ -182,6 +192,8 @@ public class Media {
         + this.kind
         + ", image="
         + this.image
+        + ", video="
+        + this.video
         + ", metadata="
         + this.metadata
         + ", origin="
@@ -205,7 +217,7 @@ public class Media {
     return new Builder(this);
   }
 
-  @SuppressWarnings("PMD.TooManyMethods")
+  @SuppressWarnings({"PMD.TooManyMethods", "PMD.TooManyFields"})
   public static class Builder {
 
     private @Nullable String id;
@@ -217,6 +229,7 @@ public class Media {
     private @Nullable String checksum;
     private MediaKind kind = MediaKind.OTHER;
     private @Nullable ImageProperties image;
+    private @Nullable VideoProperties video;
     private MediaMetadata metadata = MediaMetadata.EMPTY;
     private @Nullable MediaOrigin origin;
     private @Nullable Instant created;
@@ -236,6 +249,7 @@ public class Media {
       this.checksum = media.checksum;
       this.kind = media.kind;
       this.image = media.image;
+      this.video = media.video;
       this.metadata = media.metadata;
       this.origin = media.origin;
       this.created = media.created;
@@ -292,6 +306,11 @@ public class Media {
       return this;
     }
 
+    public Builder video(@Nullable VideoProperties video) {
+      this.video = video;
+      return this;
+    }
+
     public Builder metadata(MediaMetadata metadata) {
       this.metadata = Objects.requireNonNull(metadata, "metadata is null");
       return this;
@@ -325,6 +344,9 @@ public class Media {
     public Media build() {
       if (this.image != null && this.kind != MediaKind.IMAGE) {
         throw new IllegalStateException("image properties for a medium of kind " + this.kind);
+      }
+      if (this.video != null && this.kind != MediaKind.VIDEO) {
+        throw new IllegalStateException("video properties for a medium of kind " + this.kind);
       }
       return new Media(this);
     }

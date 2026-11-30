@@ -28,6 +28,13 @@ class ValueValidationTest {
   }
 
   @Test
+  void aVideoCannotHaveANegativeSize() {
+    assertThatThrownBy(() -> new VideoProperties(10, -1))
+        .as("a video cannot have a negative height")
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   @SuppressWarnings("NullAway")
   void anOriginNeedsItsSystem() {
     assertThatThrownBy(() -> new MediaOrigin(null, "42", null))
