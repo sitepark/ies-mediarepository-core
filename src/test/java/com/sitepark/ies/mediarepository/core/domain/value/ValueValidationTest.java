@@ -1,7 +1,9 @@
 package com.sitepark.ies.mediarepository.core.domain.value;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class ValueValidationTest {
@@ -22,9 +24,44 @@ class ValueValidationTest {
 
   @Test
   void anImageCannotHaveANegativeSize() {
-    assertThatThrownBy(() -> new ImageProperties(-1, 10, null, null))
+    assertThatThrownBy(() -> new ImageMetadata(null, 0, null, null, -1, 10, null, null))
         .as("an image cannot have a negative width")
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void aVideoCannotHaveANegativeSize() {
+    assertThatThrownBy(() -> new VideoMetadata(null, 0, null, null, 10, -1))
+        .as("a video cannot have a negative height")
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void aFileCannotHaveANegativeSize() {
+    assertThatThrownBy(() -> new DocumentMetadata(null, -1, null, null, null))
+        .as("a file cannot have a negative size")
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void blankTextsOfTheMetadataAreAbsent() {
+    assertThat(new OtherMetadata(" ", 0, "", "  "))
+        .as("blank MIME type, checksum and original file name should be absent")
+        .isEqualTo(OtherMetadata.EMPTY);
+  }
+
+  @Test
+  void eachMetadataHasItsKind() {
+    assertThat(
+            List.of(
+                new ImageMetadata(null, 0, null, null, 0, 0, null, null).kind(),
+                new VideoMetadata(null, 0, null, null, 0, 0).kind(),
+                new AudioMetadata(null, 0, null, null).kind(),
+                new DocumentMetadata(null, 0, null, null, null).kind(),
+                OtherMetadata.EMPTY.kind()))
+        .as("the kind of each metadata")
+        .containsExactly(
+            MediaKind.IMAGE, MediaKind.VIDEO, MediaKind.AUDIO, MediaKind.DOCUMENT, MediaKind.OTHER);
   }
 
   @Test
