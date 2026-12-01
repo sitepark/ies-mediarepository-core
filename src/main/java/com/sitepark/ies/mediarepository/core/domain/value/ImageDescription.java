@@ -25,4 +25,20 @@ public record ImageDescription(
   /** A description without any value. */
   public static final ImageDescription EMPTY =
       new ImageDescription(null, null, null, null, null, null);
+
+  @Override
+  public ImageDescription withDefaults(Description defaults) {
+    ImageDescription image = defaults instanceof ImageDescription i ? i : EMPTY;
+    return new ImageDescription(
+        or(this.title, defaults.title()),
+        or(this.description, defaults.description()),
+        or(this.copyright, defaults.copyright()),
+        or(this.digitalSourceType, defaults.digitalSourceType()),
+        or(this.alternativeText, image.alternativeText()),
+        or(this.focalPoint, image.focalPoint()));
+  }
+
+  private static <T> @Nullable T or(@Nullable T value, @Nullable T defaultValue) {
+    return value != null ? value : defaultValue;
+  }
 }

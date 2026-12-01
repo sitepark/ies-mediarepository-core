@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
  *
  * @param file the uploaded file
  * @param originalFilename the name of the file as it was uploaded
- * @param description the description given with the upload, if any
+ * @param description the description given with the upload, if any; values it lacks are read
+ *     from the file
  */
 public record Upload(Path file, String originalFilename, @Nullable Description description) {
 

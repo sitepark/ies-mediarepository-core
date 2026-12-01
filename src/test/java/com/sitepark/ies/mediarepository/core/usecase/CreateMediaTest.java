@@ -45,6 +45,8 @@ class CreateMediaTest {
   private static final Instant NOW = Instant.parse("2026-12-01T10:00:00Z");
   private static final ImageMetadata IMAGE =
       new ImageMetadata("image/jpeg", 1, "abc", "Dog.JPG", 800, 600, "jpeg", null);
+  private static final ImageDescription FROM_FILE =
+      new ImageDescription("Dog", "A dog from IPTC", "Photographer", null, null, null);
   private static final Path FILE = Path.of("/upload/mediaio-1.jpg");
 
   private MediaRepository repository;
@@ -91,7 +93,8 @@ class CreateMediaTest {
 
   private void givenAnImageUpload(ImageDescription description) {
     when(this.uploads.get("u1")).thenReturn(Optional.of(new Upload(FILE, "Dog.JPG", description)));
-    when(this.analyzer.prepare(FILE, "Dog.JPG")).thenReturn(new PreparedFile("dog.jpg", IMAGE));
+    when(this.analyzer.prepare(FILE, "Dog.JPG"))
+        .thenReturn(new PreparedFile("dog.jpg", IMAGE, FROM_FILE));
   }
 
   private static StoredFile place(long version) {
@@ -158,22 +161,23 @@ class CreateMediaTest {
   }
 
   @Test
-  void anUploadBecomesAMediumWithItsDescription() {
-    ImageDescription description =
-        new ImageDescription(null, null, "Sitepark", null, "A dog", null);
-    this.givenAnImageUpload(description);
+  void anUploadBecomesAMediumWithItsDescriptionCompletedFromTheFile() {
+    this.givenAnImageUpload(new ImageDescription(null, null, "Sitepark", null, "A dog", null));
 
     Media created = this.useCase.createFromUpload("u1", "100");
 
     assertThat(created)
-        .as("new medium with the repository's id, the prepared file and the upload's description")
+        .as(
+            "new medium with the repository's id and the upload's description, completed from the"
+                + " file")
         .isEqualTo(
             Media.builder()
                 .id("42")
                 .file(place(NOW.toEpochMilli()))
                 .filename("dog.jpg")
                 .metadata(IMAGE)
-                .description(description)
+                .description(
+                    new ImageDescription("Dog", "A dog from IPTC", "Sitepark", null, "A dog", null))
                 .created(NOW)
                 .createdBy("7")
                 .changed(NOW)
@@ -193,6 +197,15 @@ class CreateMediaTest {
   }
 
   @Test
+  void withoutAGivenDescriptionTheOneOfTheFileIsTaken() {
+    this.givenAnImageUpload(null);
+
+    Media created = this.useCase.createFromUpload("u1", "100");
+
+    assertThat(created.getDescription()).isEqualTo(FROM_FILE);
+  }
+
+  @Test
   @SuppressWarnings("PMD.UnitTestContainsTooManyAsserts")
   void anUnknownUploadIsRejected() {
     when(this.uploads.get("u1")).thenReturn(Optional.empty());
@@ -209,7 +222,8 @@ class CreateMediaTest {
         .thenReturn(
             Optional.of(
                 new Upload(FILE, "Dog.JPG", new MediaDescription("Title", null, null, null))));
-    when(this.analyzer.prepare(FILE, "Dog.JPG")).thenReturn(new PreparedFile("dog.jpg", IMAGE));
+    when(this.analyzer.prepare(FILE, "Dog.JPG"))
+        .thenReturn(new PreparedFile("dog.jpg", IMAGE, FROM_FILE));
 
     assertThatThrownBy(() -> this.useCase.createFromUpload("u1", "100"))
         .isInstanceOf(IllegalArgumentException.class);

@@ -13,7 +13,8 @@ public interface MediaFileAnalyzer {
    *
    * @param file the file to analyse
    * @param originalFilename the name of the file as it was uploaded
-   * @return the name under which the file is published and its technical metadata
+   * @return the name under which the file is published, its technical metadata and the
+   *     description read from the file
    */
   PreparedFile prepare(Path file, String originalFilename);
 }

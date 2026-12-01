@@ -106,7 +106,8 @@ public final class CreateMedia {
 
   /**
    * Creates a medium from an upload of the current user. The upload is analysed and prepared,
-   * becomes a medium and is used up.
+   * becomes a medium and is used up. The description of the medium is the one given with the
+   * upload, completed by the one read from the file (IPTC, EXIF, XMP, tags): a given value wins.
    *
    * @param uploadId the id of the upload
    * @param holderId the element the medium is created for, if known
@@ -134,7 +135,10 @@ public final class CreateMedia {
         Media.builder()
             .filename(prepared.filename())
             .metadata(prepared.metadata())
-            .description(description)
+            .description(
+                description == null
+                    ? prepared.description()
+                    : description.withDefaults(prepared.description()))
             .build();
     Media created = this.create(new NewMedia(media, upload.file(), this.clock.millis(), holderId));
     this.uploads.consume(uploadId);
