@@ -3,6 +3,8 @@ package com.sitepark.ies.mediarepository.core.domain.value;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.sitepark.ies.mediarepository.core.domain.entity.Media;
+import java.nio.file.Path;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -70,5 +72,19 @@ class ValueValidationTest {
     assertThatThrownBy(() -> new MediaOrigin(null, "42", null))
         .as("an origin without the external system is rejected")
         .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  void aNewMediumHasNoStoredFileYet() {
+    Media stored = Media.builder().id("1").file(new StoredFile(0, 0, 0, 1, 5)).build();
+    assertThatThrownBy(() -> new NewMedia(stored, Path.of("/upload/a"), 5, null))
+        .as("a medium with a place in the store is not new")
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void aNewMediumNeedsAPositiveFileVersion() {
+    assertThatThrownBy(() -> new NewMedia(Media.builder().build(), Path.of("/upload/a"), 0, null))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 }
