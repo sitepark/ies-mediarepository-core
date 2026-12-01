@@ -20,4 +20,17 @@ public record MediaDescription(
 
   /** A description without any value. */
   public static final MediaDescription EMPTY = new MediaDescription(null, null, null, null);
+
+  @Override
+  public MediaDescription withDefaults(Description defaults) {
+    return new MediaDescription(
+        or(this.title, defaults.title()),
+        or(this.description, defaults.description()),
+        or(this.copyright, defaults.copyright()),
+        or(this.digitalSourceType, defaults.digitalSourceType()));
+  }
+
+  private static <T> @Nullable T or(@Nullable T value, @Nullable T defaultValue) {
+    return value != null ? value : defaultValue;
+  }
 }
